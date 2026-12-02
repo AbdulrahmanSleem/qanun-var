@@ -6,13 +6,12 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from statistics import fmean
-from typing import Optional
 
 import pymupdf
 import pytesseract
+from docx import Document
 from PIL import Image
 from pytesseract import Output
-from docx import Document
 
 
 class OCRProcessingError(RuntimeError):
@@ -25,7 +24,7 @@ class ExtractedDocument:
     source_format: str
     ocr_used: bool = False
     needs_human_confirmation: bool = False
-    ocr_confidence: Optional[float] = None
+    ocr_confidence: float | None = None
 
 
 _CONFIRMED_TEXTS: dict[str, str] = {}
@@ -175,6 +174,6 @@ def confirm_text(doc_id: str, corrected_text: str) -> None:
     _CONFIRMED_TEXTS[doc_id] = corrected_text
 
 
-def get_confirmed_text(doc_id: str) -> Optional[str]:
+def get_confirmed_text(doc_id: str) -> str | None:
     """Return user-confirmed text, or None while confirmation is pending."""
     return _CONFIRMED_TEXTS.get(doc_id)
