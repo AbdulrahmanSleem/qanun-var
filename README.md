@@ -22,6 +22,16 @@ streamlit run app.py            # UI on :8501
 # or: docker-compose up --build
 ```
 
+## OCR for scanned contracts
+Install the Tesseract OCR engine with Arabic (`ara`) language data and make the
+Tesseract executable available on `PATH`. `pytesseract` calls this local engine.
+Scanned PDFs and image uploads always require human confirmation before review;
+the reported mean OCR confidence is an engine score, not a probability that the
+recognized text is correct. If Tesseract or Arabic data is unavailable, the
+upload endpoint returns an error instead of silently skipping OCR.
+The demo API keeps confirmation state in memory, so a server restart requires
+the document to be uploaded and confirmed again.
+
 ## Sprint gates
 | Day | Gate |
 |-----|------|

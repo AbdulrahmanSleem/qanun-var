@@ -115,6 +115,12 @@ def upload_flow():
         docs[key] = r.json()
     doc = docs[key]
     text = st.text_area("النص المستخرج (يمكنك تعديله)", doc["text"], height=300, key=f"text-{key}")
+    confidence = doc.get("ocr_confidence")
+    if confidence is not None:
+        st.caption(
+            f"متوسط ثقة محرك OCR: {confidence:.1f}% "
+            "(مؤشر تقريبي وليس احتمالاً لدقة النص)"
+        )
     if doc["needs_human_confirmation"]:
         st.warning("تم استخراج النص بالتعرف الضوئي وقد يحتوي أخطاء. راجعه وصحّحه قبل التحليل.")
         if not st.checkbox("أؤكد أن النص صحيح", key=f"ok-{key}"):
