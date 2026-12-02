@@ -36,7 +36,8 @@ def test_run_agent_builds_rtl_docx_and_reviews():
     request = AgentRequest(intent="contract_generation", contract_type="nda",
                            questionnaire={"party1_name": "شركة ألفا"})
     response = f4.run_agent(request)
-    assert response.status == "ok"
+    assert response.status == "degraded"
+    assert response.artifacts["review_report"]["checklist_status"] == "draft_unsigned"
     document = Document(response.artifacts["docx_path"])
     assert any("شركة ألفا" in p.text for p in document.paragraphs)
     assert all(p._p.pPr.find(

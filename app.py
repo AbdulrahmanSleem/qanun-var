@@ -91,6 +91,10 @@ def show(data):
                 f'{to_html(result.get("answer_text", ""))}</div>', unsafe_allow_html=True)
     for note in result.get("verifier_notes", []):
         st.caption(note)
+    review_report = data.get("artifacts", {}).get("review_report")
+    if review_report:
+        with st.expander("تفاصيل مراجعة البنود"):
+            st.json(review_report)
     docx = data.get("artifacts", {}).get("docx_path")
     if docx:
         name = Path(docx).name

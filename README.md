@@ -32,6 +32,12 @@ upload endpoint returns an error instead of silently skipping OCR.
 The demo API keeps confirmation state in memory, so a server restart requires
 the document to be uploaded and confirmed again.
 
+## Contract-review status
+The checklists in `checklists/` are unsigned drafts pending review by a legal
+specialist. Until signed off, contract-review responses are marked `degraded`;
+their structural flags and suggested text are not legal advice or validated
+legal conclusions.
+
 ## Sprint gates
 | Day | Gate |
 |-----|------|
