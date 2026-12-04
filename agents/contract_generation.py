@@ -115,14 +115,15 @@ def build_docx(text: str) -> Path:
     return path
 
 
-def self_review(text: str, contract_type: str) -> tuple[str, bool]:
-    """Run the contract through Feature 2. Returns (summary, degraded)."""
+def self_review(text: str, contract_type: str) -> tuple[str, bool, dict | None]:
+    """Run the contract through Feature 2 and return its structured report."""
     try:
         review = review_agent(AgentRequest(intent=Intent.CONTRACT_REVIEW, text=text, contract_type=contract_type))
     except (OSError, ValueError, TypeError, RuntimeError):
-        return "", True
+        return "", True, None
     summary = review.result.answer_text if review.result else ""
-    return summary, review.status != "ok"
+    report = review.artifacts.get("review_report")
+    return summary, review.status != "ok", report
 
 
 def run_agent(request: AgentRequest) -> AgentResponse:
@@ -132,11 +133,14 @@ def run_agent(request: AgentRequest) -> AgentResponse:
                              error="نوع العقد غير مدعوم. المتاح: employment, nda, service")
     text = render_contract(contract_type, request.questionnaire or {})
     path = build_docx(text)
-    summary, degraded = self_review(text, contract_type)
+    summary, degraded, review_report = self_review(text, contract_type)
     notes = ["تعذرت المراجعة الآلية للعقد، راجعه يدوياً"] if degraded else [f"مراجعة آلية: {summary}"]
+    artifacts = {"docx_path": str(path), "contract_type": contract_type}
+    if review_report is not None:
+        artifacts["review_report"] = review_report
     return AgentResponse(
         agent_name="contract_generation",
         status="degraded" if degraded else "ok",
         result=VerifiedAnswer(answer_text=text, verifier_passed=not degraded, verifier_notes=notes),
-        artifacts={"docx_path": str(path), "contract_type": contract_type},
+        artifacts=artifacts,
     )

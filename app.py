@@ -118,6 +118,10 @@ def show(data):
                 f'{to_html(result.get("answer_text", ""))}</div>', unsafe_allow_html=True)
     for note in result.get("verifier_notes", []):
         st.caption(note)
+    review_report = data.get("artifacts", {}).get("review_report")
+    if review_report:
+        with st.expander("تفاصيل مراجعة البنود"):
+            st.json(review_report)
     docx = data.get("artifacts", {}).get("docx_path")
     if docx:
         name = Path(docx).name
@@ -142,6 +146,12 @@ def upload_flow():
         docs[key] = r.json()
     doc = docs[key]
     text = st.text_area("النص المستخرج (يمكنك تعديله)", doc["text"], height=300, key=f"text-{key}")
+    confidence = doc.get("ocr_confidence")
+    if confidence is not None:
+        st.caption(
+            f"متوسط ثقة محرك OCR: {confidence:.1f}% "
+            "(مؤشر تقريبي وليس احتمالاً لدقة النص)"
+        )
     if doc["needs_human_confirmation"]:
         st.warning("تم استخراج النص بالتعرف الضوئي وقد يحتوي أخطاء. راجعه وصحّحه قبل التحليل.")
         if not st.checkbox("أؤكد أن النص صحيح", key=f"ok-{key}"):
