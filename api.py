@@ -11,9 +11,10 @@ from pydantic import BaseModel
 
 import graph
 from agents.contract_generation import GENERATED_DIR, SPECIFIC, get_questions
+from agents.contract_review import run_agent as review_contract_agent
 from shared import document_service
 from shared.document_service import OCRProcessingError
-from shared.schemas import AgentRequest, AgentResponse
+from shared.schemas import AgentRequest, AgentResponse, Intent
 
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "data/uploads"))
 ALLOWED_FILES = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg"}
@@ -31,6 +32,12 @@ app = FastAPI(title="QANUN-VAR API")
 
 class ConfirmBody(BaseModel):
     corrected_text: str
+
+
+class ContractReviewBody(BaseModel):
+    text: str
+    contract_type: str | None = None
+    party_role: str | None = None
 
 
 @app.get("/health")
@@ -83,6 +90,17 @@ def confirm(doc_id: str, body: ConfirmBody):
         raise HTTPException(422, str(exc)) from exc
     DOCS[doc_id] = {"text": body.corrected_text, "confirmed": True}
     return {"status": "confirmed"}
+
+
+@app.post("/contracts/review", response_model=AgentResponse)
+def review_contract(body: ContractReviewBody):
+    request = AgentRequest(
+        intent=Intent.CONTRACT_REVIEW,
+        text=body.text,
+        contract_type=body.contract_type,
+        party_role=body.party_role,
+    )
+    return review_contract_agent(request)
 
 
 @app.get("/contracts/{contract_type}/questions")

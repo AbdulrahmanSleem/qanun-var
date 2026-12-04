@@ -32,6 +32,23 @@ upload endpoint returns an error instead of silently skipping OCR.
 The demo API keeps confirmation state in memory, so a server restart requires
 the document to be uploaded and confirmed again.
 
+## Contract-review status
+The checklists in `checklists/` are unsigned drafts pending review by a legal
+specialist. Until signed off, contract-review responses are marked `degraded`;
+their structural flags and suggested text are not legal advice or validated
+legal conclusions.
+
+## F2 risk-label evaluation
+After a legal specialist supplies labeled contracts, run:
+```bash
+python -m evaluation.risk_metrics evaluation/test_datasets/contract_risks.jsonl
+```
+Each JSONL record contains `text`, optional `contract_type` and `party_role`, and
+`labels`, mapping detected clause numbers to expected `high`, `medium`, or `low`
+labels. The script runs F2 and writes precision/recall metrics to
+`evaluation/results.json`. No labeled contract dataset is currently present, so
+no metrics are reported or inferred here.
+
 ## Sprint gates
 | Day | Gate |
 |-----|------|
