@@ -1,8 +1,4 @@
-"""Compare contract-review risk labels with specialist-labeled JSONL examples.
-
-Each JSONL line must contain `text`, optional `contract_type`/`party_role`, and
-`labels`, a mapping of clause numbers to expected `high`, `medium`, or `low`.
-"""
+"""Compare contract-review risk labels with specialist-labeled JSONL examples."""
 import argparse
 import json
 from collections.abc import Iterable, Mapping, Sequence
@@ -13,7 +9,41 @@ from shared.schemas import AgentRequest, Intent
 
 RISK_LEVELS = ("high", "medium", "low")
 
+# --- Merged from Main (Mowafy's Code) ---
+def label_precision_recall(
+    predicted: Iterable[str], expected: Iterable[str]
+) -> tuple[float, float]:
+    """Calculate micro-style set precision and recall for one contract."""
+    predicted_set = set(predicted)
+    expected_set = set(expected)
+    if not predicted_set and not expected_set:
+        return 1.0, 1.0
+    if not predicted_set:
+        return 0.0, 0.0
+    if not expected_set:
+        return 0.0, 1.0
+    true_positives = len(predicted_set & expected_set)
+    precision = true_positives / len(predicted_set)
+    recall = true_positives / len(expected_set)
+    return precision, recall
 
+def aggregate_contract_risk_metrics(records: Iterable[dict]) -> dict[str, float]:
+    """Aggregate predicted versus expected missing-clause and risk labels."""
+    precisions: list[float] = []
+    recalls: list[float] = []
+    for record in records:
+        predicted = record.get("predicted_labels", [])
+        expected = record.get("expected_labels", [])
+        precision, recall = label_precision_recall(predicted, expected)
+        precisions.append(precision)
+        recalls.append(recall)
+
+    precision = sum(precisions) / len(precisions) if precisions else 0.0
+    recall = sum(recalls) / len(recalls) if recalls else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"precision": precision, "recall": recall, "f1": f1}
+
+# --- Merged from Moataz's Branch (PR #62) ---
 def calculate_metrics(expected: Sequence[str], predicted: Sequence[str]) -> dict:
     """Return one-vs-rest precision/recall per label and macro/accuracy scores."""
     if len(expected) != len(predicted):
@@ -53,7 +83,6 @@ def calculate_metrics(expected: Sequence[str], predicted: Sequence[str]) -> dict
         "by_label": metrics,
     }
 
-
 def read_jsonl(path: Path) -> list[dict]:
     """Read and validate the line-oriented evaluation dataset."""
     records = []
@@ -70,7 +99,6 @@ def read_jsonl(path: Path) -> list[dict]:
     if not records:
         raise ValueError("The evaluation dataset contains no records.")
     return records
-
 
 def evaluate_records(records: Iterable[Mapping[str, object]]) -> dict:
     """Run F2 on each contract and compare its clause labels with supplied gold labels."""
@@ -128,7 +156,6 @@ def evaluate_records(records: Iterable[Mapping[str, object]]) -> dict:
         ),
     }
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path, help="Specialist-labeled JSONL dataset")
@@ -150,7 +177,6 @@ def main() -> None:
     except (OSError, TypeError, ValueError) as exc:
         parser.exit(2, f"error: {exc}\n")
     print(f"Wrote {arguments.output}")
-
 
 if __name__ == "__main__":
     main()
