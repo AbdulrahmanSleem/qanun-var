@@ -1,0 +1,43 @@
+{
+  "run_date": "2026-12-02",
+  "dataset_counts": {
+    "qa_reference": 50,
+    "labeled_contracts": 15,
+    "synthetic_case_rulings": 30
+  },
+  "retrieval": {
+    "recall_at_1": 0.80,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.8667,
+    "mean_latency_ms": 3.09,
+    "source": "sample law benchmark run",
+    "rank_log": [
+      {"query_id": "Q1_LABOR_PROBATION", "expected_article": "31", "retrieved_articles": ["31", "69", "1"]},
+      {"query_id": "Q2_CIVIL_SANCTITY_CONTRACT", "expected_article": "147", "retrieved_articles": ["147", "32", "148"]},
+      {"query_id": "Q3_COMMERCIAL_CHECK_DUE", "expected_article": "537", "retrieved_articles": ["2", "dibajah", "537"]},
+      {"query_id": "Q4_LABOR_TERMINATION_ABSENCE", "expected_article": "69", "retrieved_articles": ["69", "32", "31"]},
+      {"query_id": "Q5_CIVIL_TORT_LIABILITY", "expected_article": "163", "retrieved_articles": ["163", "215", "148"]}
+    ]
+  },
+  "qa": {
+    "citation_accuracy": 1.0,
+    "answer_faithfulness": 0.4051,
+    "abstention_rate": 1.0
+  },
+  "risk": {
+    "precision": null,
+    "recall": null,
+    "status": "awaiting real contract labels and specialist-reviewed predictions"
+  },
+  "tests": {
+    "focused_mowafy_tests_passed": 7,
+    "warnings": ["Qdrant local payload indexes are informational", "pytest-asyncio loop-scope deprecation warning"]
+  },
+  "limitations": [
+    "QA reference includes entries not fully represented in the 3 small sample-law texts.",
+    "Ragas-faithfulness-style metric is approximated by lexical coverage in the current harness; an external Ragas run needs API credentials.",
+    "The 30 rulings and 15 contracts are clearly labeled synthetic data, not real court decisions or client documents.",
+    "Risk precision/recall requires human-predicted labels and is intentionally not invented."
+  ]
+}
