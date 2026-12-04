@@ -1,5 +1,6 @@
 """Streamlit demo UI: talks to the API only."""
 import os
+from base64 import b64encode
 from html import escape
 from pathlib import Path
 
@@ -33,14 +34,38 @@ SCALES = ('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap=
           '<path d="M32 14v34M21 49h22"/><g class="beam"><path d="M13 22h38"/>'
           '<path d="M13 22l-7 13M13 22l7 13M51 22l-7 13M51 22l7 13"/>'
           '<path d="M5 35h16a8 7 0 0 1-16 0zM43 35h16a8 7 0 0 1-16 0z"/></g></g>'
-          '<circle cx="32" cy="22" r="3.2" fill="#7FC4BA"/>')
-LOGO = f'<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1F5C66"/>{SCALES}</svg>'
-LOADER = f'<div class="weighing"><svg viewBox="0 0 64 64">{SCALES}</svg><span>%s</span></div>'
+          '<circle cx="32" cy="22" r="3.2" fill="#D8B77A"/>')
+LOGO = f'<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#3B2418"/>{SCALES}</svg>'
+def photo(name):
+    """Return an inline CSS url() for assets/<name>, or '' when the file is not there."""
+    f = Path(__file__).parent / "assets" / name
+    return f"url(data:image/jpeg;base64,{b64encode(f.read_bytes()).decode()})" if f.exists() else ""
+
+
+def bg(name, shade):
+    img = photo(name)
+    return f' photo" style="background-image:linear-gradient({shade}),{img}' if img else ""
+
+
+MAN = ('<path d="M24 86 8 60" fill="none" stroke="#D8B77A" stroke-width="12" stroke-linecap="round"/>'
+       '<path d="M8 110c0-26 14-40 42-40s40 14 40 40z" fill="#D8B77A"/>'
+       '<path d="M38 72l12 14 12-14" fill="none" stroke="#3B2418" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+       '<circle cx="50" cy="46" r="17" fill="#E8C9A0"/><circle cx="33" cy="50" r="3.5" fill="#E8C9A0"/>'
+       '<path d="M33 44c0-13 8-19 18-19s17 7 17 19c-4-6-9-8-16-8s-14 3-19 8z" fill="#3B2418"/>'
+       '<circle cx="42" cy="46" r="1.8" fill="#3B2418"/><circle cx="8" cy="56" r="6.5" fill="#E8C9A0"/>')
+MAN_SVG = f'<svg class="ref" viewBox="0 0 100 110">{MAN}</svg>'
+SCREEN = ('<svg class="ref" viewBox="0 0 220 150"><rect x="4" y="4" width="212" height="122" rx="10" fill="#22140D" stroke="#D8B77A" stroke-width="4"/>'
+          '<text x="110" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="800" fill="#fff" letter-spacing="6">VAR</text>'
+          '<text x="110" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#D8B77A" letter-spacing="4">CHECKING</text>'
+          '<rect class="scanline" x="10" y="8" width="200" height="2" fill="#D8B77A"/><circle class="live" cx="198" cy="20" r="4" fill="#D8343A"/>'
+          '<path d="M110 126v16M80 142h60" stroke="#D8B77A" stroke-width="5" stroke-linecap="round"/></svg>')
+LOADER = (f'<div class="room{bg("var.jpg", "rgba(34,20,13,.55),rgba(34,20,13,.55)")}">' + MAN_SVG + '<div class="bubble"><span>CHECKING</span><b>VAR</b></div>'
+          '<div class="monitor"><div class="sweep"></div><b>%s</b></div></div>')
 CONTRACT_TYPES = {"عقد عمل": "employment", "اتفاقية سرية": "nda", "عقد خدمات": "service"}
 PARTY_ROLES = {"الطرف الأول": "first", "الطرف الثاني": "second"}
 
 st.set_page_config(page_title="QANUN-VAR", page_icon=str(Path(__file__).parent / "assets" / "logo.png"),
-                   layout="centered")
+                   layout="wide")
 st.markdown(f"<style>{(Path(__file__).parent / 'style.css').read_text(encoding='utf-8')}</style>",
             unsafe_allow_html=True)
 
@@ -87,7 +112,9 @@ def show(data):
         return
     result = data.get("result") or {}
     stamp = "مراجعة جزئية" if data["status"] == "degraded" else "مسودة للمراجعة"
-    st.markdown(f'<div class="paper"><span class="stamp">{stamp}</span>'
+    verdict = "مراجعة جزئية" if data["status"] == "degraded" else "موثّق"
+    cls = "warn" if data["status"] == "degraded" else "good"
+    st.markdown(f'<div class="paper"><div class="verdict {cls}">قرار VAR: {verdict}</div><span class="stamp">{stamp}</span>'
                 f'{to_html(result.get("answer_text", ""))}</div>', unsafe_allow_html=True)
     for note in result.get("verifier_notes", []):
         st.caption(note)
@@ -122,17 +149,21 @@ def upload_flow():
     return text, doc["doc_id"]
 
 
+names = list(FEATURES)
+feature = st.session_state.setdefault("feature", names[0])
 with st.sidebar:
     st.markdown(f'<div class="logo">{LOGO}<div><div class="brand">قانون</div>'
                 '<div class="brand-sub">المساعد القانوني المصري</div></div></div>', unsafe_allow_html=True)
-    feature = st.radio("الميزة", list(FEATURES), label_visibility="collapsed")
+    for i, name in enumerate(names):
+        st.button(name, key=f"{'navon' if name == feature else 'nav'}-{i}", use_container_width=True,
+                  on_click=st.session_state.__setitem__, args=("feature", name))
     st.markdown('<div class="side-note">أداة مساندة للمحامي، وكل إجابة مرتبطة بالنص القانوني المصدر.</div>',
                 unsafe_allow_html=True)
 
 page = FEATURES[feature]
 intent = page["intent"]
-st.markdown(f'<h1 class="page-title">{feature}</h1><div class="page-desc">{page["desc"]}</div>',
-            unsafe_allow_html=True)
+st.markdown(f'<div class="hero">{SCREEN}<div class="hero-tag">VAR</div><h1>{feature}</h1><p>{page["desc"]}</p>'
+            '<small>كل إجابة تمرّ على فحص VAR قبل أن تصل إليك</small></div>', unsafe_allow_html=True)
 
 if intent == "contract_generation":
     ctype = CONTRACT_TYPES[st.selectbox("نوع العقد", list(CONTRACT_TYPES))]
@@ -140,12 +171,14 @@ if intent == "contract_generation":
     if questions:
         with st.form(f"form-{ctype}"):
             answers = {}
-            for q in questions.json():
+            cols = st.columns(2)
+            for i, q in enumerate(questions.json()):
                 key = f"{ctype}-{q['key']}"
-                if q["options"]:
-                    answers[q["key"]] = st.selectbox(q["label"], q["options"], key=key)
-                else:
-                    answers[q["key"]] = st.text_input(q["label"], q["default"], key=key)
+                with cols[i % 2]:
+                    if q["options"]:
+                        answers[q["key"]] = st.selectbox(q["label"], q["options"], key=key)
+                    else:
+                        answers[q["key"]] = st.text_input(q["label"], q["default"], key=key)
             submitted = st.form_submit_button(page["action"])
         if submitted:
             send({"intent": intent, "contract_type": ctype, "questionnaire": answers, "session_id": "demo"}, page["busy"])
