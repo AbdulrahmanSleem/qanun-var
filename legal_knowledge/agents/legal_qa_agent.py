@@ -8,7 +8,7 @@ import time
 import re
 import difflib
 import logging
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 
 from legal_knowledge.config import settings
 from legal_knowledge.schemas.retrieval import RetrievedChunk
