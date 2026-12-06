@@ -1,4 +1,4 @@
-"""Thin FastAPI layer: exposes the Orchestrator as endpoints for Streamlit.
+"""Thin FastAPI layer: exposes the Orchestrator as endpoints for the React UI.
 Also owns document conversion/OCR confirmation endpoints."""
 import os
 from pathlib import Path
@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import graph
@@ -116,3 +117,8 @@ def download(name: str):
     if not path.is_file():
         raise HTTPException(404, "الملف غير موجود")
     return FileResponse(path, filename=path.name)
+
+
+UI_DIR = Path(__file__).parent / "frontend" / "dist"
+if UI_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=UI_DIR, html=True), name="ui")

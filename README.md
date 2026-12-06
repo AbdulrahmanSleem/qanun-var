@@ -18,8 +18,8 @@ coordinated by a LangGraph Orchestrator over a shared, source-grounded legal kno
 cp .env.example .env   # fill in free-tier keys (Gemini, Groq, OpenRouter)
 pip install -r requirements.txt
 uvicorn api:app --reload        # API on :8000
-streamlit run app.py            # UI on :8501
-# or: docker-compose up --build
+cd frontend && npm install && npm run dev   # UI on :5173
+# or: docker-compose up --build   # API + UI on :8000
 ```
 
 ## OCR for scanned contracts
