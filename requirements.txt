@@ -2,7 +2,6 @@
 # Core framework
 fastapi>=0.115
 uvicorn[standard]>=0.30
-streamlit>=1.40
 pydantic>=2.7
 python-multipart
 

@@ -9,7 +9,7 @@ Frozen files (`shared/`, `graph.py`, `docker-compose.yml`) need lead review.
 ---------------------------------------------------------------------------
 ## GATE 1 — Day 2: Knowledge Base & Skeleton Ready
 Acceptance: Civil + Labor laws indexed at article level in ChromaDB; all 4 mock
-agents route Streamlit -> FastAPI -> LangGraph -> mock response.
+agents route React -> FastAPI -> LangGraph -> mock response.
 
 | Who | Task | Done when |
 |---|---|---|
@@ -21,7 +21,7 @@ agents route Streamlit -> FastAPI -> LangGraph -> mock response.
 | Sleem | S-04 Hybrid retrieval skeleton wired to Ali's store | `retrieve_articles()` returns articles (may be rough) |
 | Mo3taz | M-01 `extract()` for PDF/DOCX/TXT (OCR can wait) | 3 sample contracts extract cleanly |
 | Mowafy | F-05 Start eval datasets: 25 of the 50 Q&A reference answers written | `evaluation/test_datasets/qa_reference.jsonl` |
-| ElMelegy | E-01 Streamlit sidebar: 4 intents call API and render response | Screen recording or screenshot in PR |
+| ElMelegy | E-01 UI sidebar: 4 intents call API and render response | Screen recording or screenshot in PR |
 | All | Standup end of Day 2 — gate demo: ask mock question in UI, get routed mock answer | G1 PASS/FAIL recorded in README |
 
 ---------------------------------------------------------------------------

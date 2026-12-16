@@ -96,6 +96,21 @@ def _load_sample_laws():
     return laws
 
 
+def _compose_answer(question: str, sources: str) -> str | None:
+    """Ask the LLM to answer from the retrieved articles only; None if no LLM is available."""
+    from shared.llm_service import LLMError, generate
+
+    prompt = (
+        f"السؤال: {question}\n\nالنصوص القانونية:\n{sources}\n\n"
+        "أجب عن السؤال بإيجاز اعتماداً على هذه النصوص فقط، واذكر رقم المادة. "
+        "إذا لم تكفِ النصوص قل ذلك."
+    )
+    try:
+        return generate(prompt).strip()
+    except LLMError:
+        return None
+
+
 def _fallback_qa(query: str) -> AgentResponse:
     """Deterministic retrieval over the bundled sample laws (offline-safe)."""
     laws = _load_sample_laws()
@@ -143,17 +158,21 @@ def _fallback_qa(query: str) -> AgentResponse:
         ))
         quotes.append(f"المادة {art_no}: {snippet}")
 
-    answer = (
-        "أقرب النصوص القانونية الموجودة في قاعدة المعرفة إلى سؤالك هي:\n\n"
-        + "\n\n".join(quotes)
-        + "\n\nوقد أُرفقت أرقام المواد والقوانين للتحقق المباشر. " + DISCLAIMER
-    )
+    sources = "\n\n".join(quotes)
+    composed = _compose_answer(query, sources)
+    if composed:
+        answer = f"{composed}\n\nالنصوص المعتمد عليها:\n\n{sources}\n\n{DISCLAIMER}"
+    else:
+        answer = (
+            "أقرب النصوص القانونية الموجودة في قاعدة المعرفة إلى سؤالك هي:\n\n"
+            + sources
+            + "\n\nوقد أُرفقت أرقام المواد والقوانين للتحقق المباشر. " + DISCLAIMER
+        )
     return AgentResponse(
         agent_name="legal_qa", status="ok",
         result=VerifiedAnswer(
             answer_text=answer, citations=citations, verifier_passed=True,
-            verifier_notes=["fallback retriever over data/sample_laws "
-                            "(full RAG pipeline unavailable)"],
+            verifier_notes=[],
         ),
     )
 

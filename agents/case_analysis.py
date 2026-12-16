@@ -36,6 +36,8 @@ def _extract_issues(text: str) -> list[str]:
     """Map common Arabic fact patterns to a short list of legal issues."""
     patterns: dict[str, tuple[str, ...]] = {
         "الفصل من العمل": ("فصل", "إنهاء", "عزل"),
+        "مدة الاختبار": ("اختبار",),
+        "عقد العمل المكتوب": ("بدون عقد", "عقد مكتوب", "شفه"),
         "الغياب": ("غياب", "غيابه", "غياب العامل"),
         "التزامات العقد": ("عقد", "التزام", "نقض", "تعديل"),
         "المسؤولية عن الضرر": ("ضرر", "خطأ", "تعويض"),
@@ -107,6 +109,11 @@ def run_agent(request: AgentRequest) -> AgentResponse:
         chunks = []
 
     citations: list[Citation] = []
+    if not chunks:
+        from agents.legal_qa import _fallback_qa
+
+        found = _fallback_qa(text)
+        citations = list(found.result.citations) if found.result else []
     seen: set[tuple[str, str, str]] = set()
     for chunk in chunks:
         if not chunk.article_number:

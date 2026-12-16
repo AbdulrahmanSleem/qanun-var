@@ -3,6 +3,7 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass
 
+from agents.review_rules import legal_flags
 from shared.schemas import AgentRequest, AgentResponse, VerifiedAnswer
 
 _CLAUSE_HEADER = re.compile(
@@ -197,6 +198,7 @@ def _build_report(
             "للطرف الأول أو الثاني."
         ),
         "clauses": clause_findings,
+        "legal_flags": legal_flags(contract_type, text)[0],
         "missing_clauses": missing_clauses,
         "disclaimer": _LEGAL_REVIEW_DISCLAIMER,
     }
@@ -219,6 +221,11 @@ def _render_report(report: dict) -> str:
         )
         if clause["alternative_wording"]:
             lines.append(f"صياغة أولية مقترحة: {clause['alternative_wording']}")
+    lines.append("## ملاحظات مرتبطة بنصوص قانونية")
+    for flag in report["legal_flags"]:
+        lines.append(f"{flag['risk_level']} — المادة {flag['article']}: {flag['reason']}")
+    if not report["legal_flags"]:
+        lines.append("لم تُرصد مخالفات ظاهرة للنصوص المتاحة في قاعدة المعرفة.")
     lines.append("## عناصر قائمة التحقق غير الموجودة")
     if report["missing_clauses"]:
         for item in report["missing_clauses"]:
@@ -259,7 +266,7 @@ def run_agent(request: AgentRequest) -> AgentResponse:
         status="degraded",
         result=VerifiedAnswer(
             answer_text=_render_report(report),
-            citations=[],
+            citations=legal_flags(contract_type, text)[1],
             verifier_passed=False,
             verifier_notes=[_LEGAL_REVIEW_DISCLAIMER],
         ),
